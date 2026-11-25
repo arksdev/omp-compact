@@ -381,13 +381,14 @@ export class TranscriptPresenterState {
 		if (decision.kind === "empty" || hidesOwnRow(call, decision)) {
 			// Hidden calls come back, as `compact` mode would keep them, while
 			// a click on the run's stats row shows them.
+			const shown = run.revealed ? { ...view, git: call.git } : view;
 			const rows = run.revealed
-				? [...renderCompactToolRows(view, theme, undefined, run.paths, head)]
+				? [...renderCompactToolRows(shown, theme, undefined, run.paths, head)]
 				: [];
 			const summary = decision.kind === "tool-rows" && decision.summary;
-			if (!summary && this.#stockHeadSuffices(call, view, rows, run))
+			if (!summary && this.#stockHeadSuffices(call, shown, rows, run))
 				return "compact";
-			if (summary) {
+			if (summary && (!run.revealed || !call.git)) {
 				const projection = this.#deps.ledger.projection(run);
 				if (projection)
 					rows.push(terminalGitSummaryLine(projection.hashes, theme));

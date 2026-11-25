@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+import { objectRecord } from "../../.omp-plugin/object-record";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -302,6 +303,16 @@ describe("settings dialog", () => {
 		h.send(ESCAPE);
 		h.paste("global compact");
 		expect(rowValue(h.frame(), "Global compact")).toBe("true");
+	});
+	test("pasting a search query syncs the active search page and selection", () => {
+		const h = harness({ tools: tools("bash") });
+		h.paste("advisor");
+		expect(rowValue(h.frame(), "Advisor nit/concern")).toBe("false");
+		const props = objectRecord(h.node.props());
+		expect(props.page).toBe("display");
+		const term = objectRecord(props.term);
+		expect(term.page).toBe("display");
+		expect(term.selected).toBe("compactAdvisorNotes");
 	});
 
 	test("esc resolves with the final settings once pending saves land", async () => {

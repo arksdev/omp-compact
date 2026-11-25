@@ -190,6 +190,17 @@ describe("Git record formatting", () => {
 			})?.[0]?.text,
 		).toBe("git commit abcd hi there [31m🚀 bye");
 	});
+	test("oneLine never exceeds MAX_RECORD_LENGTH when collapsing space before the cap", () => {
+		const subject = `${"x".repeat(234)} y`;
+		const record = formatGitRecords({
+			command: `git commit -q -m '${subject}' && git log -1 --oneline`,
+			resultText: `abcd ${subject}`,
+			isError: false,
+		})?.[0]?.text;
+		expect(record).toStartWith("git commit -q -m ");
+		expect(record).not.toContain("abcd");
+		expect(record?.length).toBe(240);
+	});
 
 	test("appendDetail truncates at code points without splitting astral pairs", () => {
 		// "git checkout" is 12 code points; MAX_RECORD_LENGTH is 240.

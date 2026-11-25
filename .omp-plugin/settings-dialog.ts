@@ -649,6 +649,14 @@ export function createSettingsDialog(
 		void queue.then(() => done(anySaved ? saved : undefined));
 	}
 
+	function syncSearchSelection(): void {
+		const first = untrack(visibleRows)[0];
+		if (first) {
+			searchPage.set(first.section);
+			selected.set(first.row.id);
+		}
+	}
+
 	function onKey(key: KeyEvent): boolean {
 		if (closing) return true;
 		if (key.kind === "release") return false;
@@ -686,11 +694,7 @@ export function createSettingsDialog(
 				batch(() => {
 					query.set(next);
 					if (next.text === "") page.set(untrack(preSearchPage));
-					const first = untrack(visibleRows)[0];
-					if (first) {
-						searchPage.set(first.section);
-						selected.set(first.row.id);
-					}
+					syncSearchSelection();
 				});
 			}
 			return true;
@@ -713,11 +717,7 @@ export function createSettingsDialog(
 			batch(() => {
 				preSearchPage.set(untrack(page));
 				query.set({ text, cursor: text.length });
-				const first = untrack(visibleRows)[0];
-				if (first) {
-					searchPage.set(first.section);
-					selected.set(first.row.id);
-				}
+				syncSearchSelection();
 			});
 			return true;
 		}
@@ -741,6 +741,7 @@ export function createSettingsDialog(
 		batch(() => {
 			if (!untrack(searching)) preSearchPage.set(untrack(page));
 			query.set(insert(untrack(query)));
+			syncSearchSelection();
 		});
 		return true;
 	}

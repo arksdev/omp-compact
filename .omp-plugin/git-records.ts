@@ -583,7 +583,7 @@ function oneLine(value: string, limit = MAX_RECORD_LENGTH): string {
 			continue;
 		}
 		if (pendingSpace) {
-			if (length >= limit) break;
+			if (length + 1 >= limit) break;
 			parts.push(" ");
 			length++;
 			pendingSpace = false;

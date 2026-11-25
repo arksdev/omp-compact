@@ -3,7 +3,7 @@
  * blocks in a real `TranscriptContainer`, asked through
  * `setTranscriptPresenters`, driven by the plugin's own event handlers.
  */
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, jest, test } from "bun:test";
 
 import { isUiNode } from "@oh-my-pi/pi-tui";
 
@@ -246,6 +246,74 @@ stockDescribe("presenter", () => {
 			booted.context,
 		)) as { messages: unknown[] };
 		expect(filtered.messages).toEqual([{ role: "user" }]);
+	});
+	test("revealing hidden calls on stats click restores Git rows in live and clear", async () => {
+		for (const mode of ["live", "clear"] as const) {
+			const booted = await boot(mode);
+			await dispatch(booted, { type: "agent_start" });
+			await runTool(
+				booted,
+				"c1",
+				"bash",
+				{ command: "git status" },
+				" M src/a.ts\n",
+			);
+			await runTool(
+				booted,
+				"c2",
+				"bash",
+				{ command: "git commit -m change" },
+				COMMIT_OUTPUT,
+			);
+			await dispatch(booted, {
+				type: "message_end",
+				message: assistant("done", "stop", {
+					input: 1,
+					output: 1,
+					cacheRead: 0,
+					cacheWrite: 0,
+				}),
+			});
+			jest.useFakeTimers();
+			try {
+				await answer(booted);
+				jest.advanceTimersByTime(1_000);
+			} finally {
+				jest.useRealTimers();
+			}
+			const sent = booted.sentMessages.find(
+				(entry) => entry.message.customType === STATS_MESSAGE_TYPE,
+			);
+			expect(rows(booted)).not.toContain("git status");
+
+			const savedTerm = Bun.env.TERM_PROGRAM;
+			Bun.env.TERM_PROGRAM = "tern";
+			let row: unknown;
+			try {
+				row = booted.renderers.get(STATS_MESSAGE_TYPE)?.(
+					{ details: sent?.message.details },
+					{ expanded: false },
+					booted.context.ui.theme,
+				);
+			} finally {
+				if (savedTerm === undefined) delete Bun.env.TERM_PROGRAM;
+				else Bun.env.TERM_PROGRAM = savedTerm;
+			}
+			if (!isUiNode(row)) throw new Error("expected UiNode stats row");
+			const act = (row.props() as { actions?: { click?: string } }).actions
+				?.click;
+			if (!act) throw new Error("expected click action");
+			row.handlers.onAction?.(act, {
+				type: "action",
+				key: "",
+				act,
+				mods: [],
+			});
+			const revealed = rows(booted);
+			expect(revealed, mode).toContain("git status M src/a.ts");
+			expect(revealed, mode).toContain("git commit abc1234 change");
+			expect(revealed, mode).not.toContain("git commit: abc1234");
+		}
 	});
 
 	test("notifies when transcript presenters setting is not enabled on session start", async () => {
