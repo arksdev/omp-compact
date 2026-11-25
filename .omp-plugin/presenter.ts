@@ -95,14 +95,17 @@ const LEADING_BULLET = /^((?:\x1b\[[0-9;:]*m)*)•((?:\x1b\[[0-9;:]*m)*) /;
  * Rows as omp's compact answer: the first row replaces omp's one-row
  * summary, the rest go below it. Nothing to show is `hidden`.
  */
-function compactAnswer(rows: readonly string[]): TranscriptPresentation {
+function compactAnswer(
+	rows: readonly string[],
+	theme: Theme,
+): TranscriptPresentation {
 	const [first, ...rest] = rows;
 	if (first === undefined) return "hidden";
 	// Rows keep their own bullets: omp only indents them.
 	return {
 		compact: {
-			label: nativeText(first.replace(LEADING_BULLET, "$1$2")),
-			rows: rest.map(nativeText),
+			label: nativeText(first.replace(LEADING_BULLET, "$1$2"), theme),
+			rows: rest.map((row) => nativeText(row, theme)),
 		},
 	};
 }
@@ -258,10 +261,14 @@ export class TranscriptPresenterState {
 		if (!this.#leafMode(block.id).enabled) return undefined;
 		if (event.type === "ttsr_triggered") {
 			const rules = injectRuleViews(event.rules);
-			return rules ? compactAnswer(renderInjectRuleRows(rules, theme)) : "full";
+			return rules
+				? compactAnswer(renderInjectRuleRows(rules, theme), theme)
+				: "full";
 		}
 		const view = todoReminderView(event);
-		return view ? compactAnswer(renderTodoReminderRow(view, theme)) : "full";
+		return view
+			? compactAnswer(renderTodoReminderRow(view, theme), theme)
+			: "full";
 	}
 
 	#presentMessage(block: MessageBlock, theme: Theme): TranscriptPresentation {
@@ -277,6 +284,7 @@ export class TranscriptPresenterState {
 			const title = message.role === "bashExecution" ? "Bash" : "Python";
 			return compactAnswer(
 				renderUserExecutionRow(view, theme, undefined, this.#head(title)),
+				theme,
 			);
 		}
 		if (message.role !== "custom") return undefined;
@@ -288,6 +296,7 @@ export class TranscriptPresenterState {
 				return notes
 					? compactAnswer(
 							renderAdvisorRows(notes, theme, undefined, this.#head("Advisor")),
+							theme,
 						)
 					: "full";
 			}
@@ -313,6 +322,7 @@ export class TranscriptPresenterState {
 						undefined,
 						this.#head("Skill"),
 					),
+					theme,
 				);
 			}
 			case "lsp-late-diagnostic": {
@@ -327,6 +337,7 @@ export class TranscriptPresenterState {
 								undefined,
 								this.#head("Late diagnostics"),
 							),
+							theme,
 						)
 					: "full";
 			}
@@ -393,7 +404,7 @@ export class TranscriptPresenterState {
 				if (projection)
 					rows.push(terminalGitSummaryLine(projection.hashes, theme));
 			}
-			return compactAnswer(rows);
+			return compactAnswer(rows, theme);
 		}
 		if (decision.filtered) {
 			// Terminal retention: write/edit mutation rows stay in their
@@ -409,7 +420,7 @@ export class TranscriptPresenterState {
 				if (projection)
 					rows.push(terminalGitSummaryLine(projection.hashes, theme));
 			}
-			return compactAnswer(rows);
+			return compactAnswer(rows, theme);
 		}
 		const shown = { ...view, git: decision.includeGit ? call.git : undefined };
 		const rows = renderCompactToolRows(
@@ -421,7 +432,7 @@ export class TranscriptPresenterState {
 		);
 		return this.#stockHeadSuffices(call, shown, rows, run)
 			? "compact"
-			: compactAnswer(rows);
+			: compactAnswer(rows, theme);
 	}
 
 	/**

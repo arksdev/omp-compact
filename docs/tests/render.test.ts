@@ -16,6 +16,7 @@ import type {
 	MutationMessageDetails,
 } from "../../.omp-plugin/messages";
 import type { CompactToolView } from "../../.omp-plugin/render";
+import { nativeText } from "../../.omp-plugin/native-text";
 import { loadStockPlugin } from "./test-stock-host";
 
 interface RenderModule {
@@ -164,6 +165,7 @@ interface RenderModule {
 		theme: Theme,
 	): ExtensionRows | undefined;
 	sanitizeOneLine(value: unknown, limit?: number): string;
+	fixedForeground(hex: string, text: string): string;
 }
 
 let renderModule: RenderModule;
@@ -1983,5 +1985,35 @@ describe("late diagnostics row", () => {
 		);
 		expect(stripAnsi(line ?? "").length).toBeLessThanOrEqual(28);
 		expect(line ?? "").not.toContain("\x1b[48;");
+	});
+});
+
+describe("nativeText", () => {
+	test("maps theme colors, fixedForeground, and SGR attributes to TspSpan tokens", () => {
+		const theme = {
+			...fakeTheme(),
+			fg: (color: string, text: string) => {
+				const palette: Record<string, string> = {
+					dim: "38;2;120;120;120",
+					muted: "38;2;160;160;160",
+					error: "38;2;240;80;80",
+					warning: "38;2;230;180;40",
+					accent: "38;2;100;160;255",
+					customMessageLabel: "38;2;190;130;255",
+					customMessageText: "38;2;220;220;240",
+				};
+				const sgr = palette[color];
+				return sgr ? `\x1b[${sgr}m${text}\x1b[39m` : text;
+			},
+			bold: (text: string) => `\x1b[1m${text}\x1b[22m`,
+		} as unknown as Theme;
+		const line = `${theme.fg("dim", "advisor")} ${theme.bold(theme.fg("warning", "note"))} ${renderModule.fixedForeground("#A4D734", "+3")}`;
+		expect(nativeText(line, theme)).toEqual([
+			{ t: "advisor", s: "dim" },
+			{ t: " " },
+			{ t: "note", s: "warning strong" },
+			{ t: " " },
+			{ t: "+3", s: "success" },
+		]);
 	});
 });

@@ -176,8 +176,7 @@ export function loadXdGrammar(
 
 const { VERSION: hostVersion } = await hostRoot;
 
-const [spansRoot, xdRoot, settingsRoot, hashlineRoot] = await Promise.all([
-	rootFeature("styled compact rows and the clickable stats row", ["ansiSpans"]),
+const [xdRoot, settingsRoot, hashlineRoot] = await Promise.all([
 	loadXdGrammar(hostVersion, () => hostRoot),
 	rootFeature("the transcript-presenters setting hint", [
 		"cfgExtensionTranscriptPresenters",
@@ -186,13 +185,6 @@ const [spansRoot, xdRoot, settingsRoot, hashlineRoot] = await Promise.all([
 		"unwrapHashlineHeaderPath",
 	]),
 ]);
-
-/**
- * omp's ANSI-to-spans conversion, or `undefined`: rows then reach omp as
- * plain text and the stats row draws as rendered lines without its click.
- */
-export const nativeSpans = spansRoot;
-
 /**
  * omp's `xd://` grammar, or `undefined`: a device write then reads as a
  * `write` of its `xd://` path, and its display choice is the `write` tool's.
