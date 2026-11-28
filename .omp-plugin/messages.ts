@@ -8,8 +8,8 @@
  * corrupted session JSONL cannot grow plugin state without bound.
  */
 
-/** Host-generated tool execution ids (UUIDs, run sequences, or signature-carrying provider ids). */
-export const MAX_TOOL_CALL_ID_LENGTH = 16_384;
+/** Host-generated tool execution ids (UUIDs, run sequences, or large signature-carrying provider ids). */
+export const MAX_TOOL_CALL_ID_LENGTH = 1_048_576;
 
 /** Registered tool names (stock and plugin). */
 export const MAX_TOOL_NAME_LENGTH = 128;

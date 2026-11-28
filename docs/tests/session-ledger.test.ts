@@ -113,4 +113,52 @@ describe("Long provider toolCallId", () => {
 		expect(restoredIds).toEqual([geminiId]);
 		expect(restored.call(geminiId)?.run.phase).toBe("filtered");
 	});
+
+	test("accepts and restores multi-100KB Gemini thoughtSignature toolCallIds (>16384 chars)", () => {
+		const payload = Buffer.from(
+			JSON.stringify({
+				id: "call_10756000000000000000",
+				signature: "C".repeat(42_000),
+			}),
+		).toString("base64");
+		const geminiId = `call_gemini_${payload}|fc_call_gemini_${payload}`;
+		expect(geminiId.length).toBeGreaterThan(110_000);
+
+		const ledger = new SessionLedger({
+			restoredMode: () => DEFAULT_RUN_MODE,
+			displayPaths: () => ({ cwd: "", enabled: false }),
+		});
+		const run = ledger.beginRun(() => DEFAULT_RUN_MODE);
+		expect(ledger.startCall(geminiId, "write", { path: "a.ts" })?.id).toBe(
+			geminiId,
+		);
+		ledger.finalizeRun(run, "filtered");
+
+		const restored = new SessionLedger({
+			restoredMode: () => DEFAULT_RUN_MODE,
+			displayPaths: () => ({ cwd: "", enabled: false }),
+		});
+		const restoredIds = restored.restore([
+			{ type: "message", message: { role: "user", content: "fix" } },
+			{
+				type: "custom",
+				customType: "tool_execution_start",
+				data: {
+					toolCallId: geminiId,
+					toolName: "grep",
+					args: { pattern: "needle" },
+				},
+			},
+			{
+				type: "message",
+				message: {
+					role: "assistant",
+					stopReason: "stop",
+					content: [{ type: "text", text: "done" }],
+				},
+			},
+		]);
+		expect(restoredIds).toEqual([geminiId]);
+		expect(restored.call(geminiId)?.run.phase).toBe("filtered");
+	});
 });

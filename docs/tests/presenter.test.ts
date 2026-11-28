@@ -342,4 +342,22 @@ stockDescribe("presenter", () => {
 		await answer(booted);
 		expect(rows(booted)).not.toContain("needle");
 	});
+
+	test("live: folds and hides Gemini tool calls with >100KB thoughtSignature ids", async () => {
+		const payload = Buffer.from(
+			JSON.stringify({
+				id: "call_10756000000000000000",
+				signature: "D".repeat(42_000),
+			}),
+		).toString("base64");
+		const geminiId = `call_gemini_${payload}|fc_call_gemini_${payload}`;
+		expect(geminiId.length).toBeGreaterThan(110_000);
+
+		const booted = await boot("live");
+		await dispatch(booted, { type: "agent_start" });
+		await runTool(booted, geminiId, "grep", { pattern: "needle" });
+		expect(rows(booted)).toContain("needle");
+		await answer(booted);
+		expect(rows(booted)).not.toContain("needle");
+	});
 });
