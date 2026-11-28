@@ -50,3 +50,67 @@ describe("Git summary anchor", () => {
 		expect(projection?.anchor?.id).toBe("b1");
 	});
 });
+
+describe("Long provider toolCallId", () => {
+	test("accepts and restores Gemini signature-carrying toolCallIds beyond 256 chars", () => {
+		const payload = Buffer.from(
+			JSON.stringify({
+				id: "call_17141881223775906640",
+				signature: "A".repeat(420),
+			}),
+		).toString("base64");
+		const geminiId = `call_gemini_${payload}|fc_call_gemini_${payload}`;
+		expect(geminiId.length).toBeGreaterThan(700);
+
+		const ledger = new SessionLedger({
+			restoredMode: () => DEFAULT_RUN_MODE,
+			displayPaths: () => ({ cwd: "", enabled: false }),
+		});
+		const run = ledger.beginRun(() => DEFAULT_RUN_MODE);
+		const started = ledger.startCall(geminiId, "edit", {
+			path: "src/app.ts",
+		});
+		expect(started?.id).toBe(geminiId);
+		expect(
+			ledger.setMutations(geminiId, [
+				{
+					version: 1,
+					toolCallId: geminiId,
+					toolName: "edit",
+					path: "src/app.ts",
+					added: 2,
+					removed: 1,
+					exact: true,
+				},
+			]),
+		).toBe(true);
+		ledger.finalizeRun(run, "filtered");
+
+		const restored = new SessionLedger({
+			restoredMode: () => DEFAULT_RUN_MODE,
+			displayPaths: () => ({ cwd: "", enabled: false }),
+		});
+		const restoredIds = restored.restore([
+			{ type: "message", message: { role: "user", content: "fix" } },
+			{
+				type: "custom",
+				customType: "tool_execution_start",
+				data: {
+					toolCallId: geminiId,
+					toolName: "read",
+					args: { path: "a.ts" },
+				},
+			},
+			{
+				type: "message",
+				message: {
+					role: "assistant",
+					stopReason: "stop",
+					content: [{ type: "text", text: "done" }],
+				},
+			},
+		]);
+		expect(restoredIds).toEqual([geminiId]);
+		expect(restored.call(geminiId)?.run.phase).toBe("filtered");
+	});
+});
