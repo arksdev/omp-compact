@@ -99,8 +99,6 @@ function sameTitle(own: string, stock: string | undefined): boolean {
 
 const ADDED_STAT_COLOR = "#A4D734";
 const REMOVED_STAT_COLOR = "#A1471A";
-/** Green marker for the literal `inject` title — same ink as resolve/stats. */
-const INJECT_TITLE_COLOR = "#A4D734";
 
 // Re-export the shared control class so existing render tests and any
 // external pin of the rejected ranges keep a stable import path.
@@ -295,8 +293,9 @@ export function renderLateDiagnosticsRow(
 }
 
 /**
- * Compact inject rows: ordinary gray tool chrome (`•` + dim payload) with only
- * the literal marker `inject` in green. No background/card sequences.
+ * Compact inject rows: ordinary gray bullet chrome with one yellow warning
+ * line per rule (`Injecting rule: <name> · <description>`), truncated to
+ * terminal width without a card background.
  */
 export function renderInjectRuleRows(
 	rules: readonly InjectRuleView[],
@@ -306,20 +305,17 @@ export function renderInjectRuleRows(
 	if (rules.length === 0) return [];
 	const rows: string[] = [];
 	const bullet = theme.fg("dim", "•");
-	const title = fixedForeground(INJECT_TITLE_COLOR, "inject");
 	for (const rule of rules) {
 		const name = sanitizeOneLine(rule.name, 80);
-		const suffix = name ? theme.fg("dim", `: ${name}`) : "";
-		rows.push(fitTransparentLine(`${bullet} ${title}${suffix}`, width));
-		const body = typeof rule.body === "string" ? rule.body : "";
-		if (!body) continue;
-		// Preserve author line breaks; strip host ANSI/control per line so a
-		// hostile rule body cannot reintroduce a card background or spoof ink.
-		for (const segment of body.split(/\r\n|\n|\r/)) {
-			const line = sanitizeOneLine(segment, MAX_DESCRIPTION);
-			if (!line) continue;
-			rows.push(fitTransparentLine(theme.fg("dim", line), width));
-		}
+		const body =
+			typeof rule.body === "string"
+				? sanitizeOneLine(rule.body, MAX_DESCRIPTION)
+				: "";
+		const head = name ? `Injecting rule: ${name}` : "Injecting rule";
+		const payload = body ? `${head} · ${body}` : head;
+		rows.push(
+			fitTransparentLine(`${bullet} ${theme.fg("warning", payload)}`, width),
+		);
 	}
 	return rows;
 }

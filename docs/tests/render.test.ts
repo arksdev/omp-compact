@@ -1652,42 +1652,58 @@ describe("structured title colors", () => {
 });
 
 describe("inject rule rows", () => {
-	const INJECT_GREEN = Bun.color("#A4D734", "ansi-16m") ?? "";
+	function warningTheme(): Theme {
+		return {
+			...fakeTheme(),
+			fg: (color: string, text: string) =>
+				color === "warning"
+					? `\x1b[38;2;200;160;0m${text}\x1b[39m`
+					: `\x1b[38;2;1;1;1m${text}\x1b[39m`,
+		} as unknown as Theme;
+	}
 
 	function renderInject(
 		rules: readonly { name: string; body?: string }[],
 		width?: number,
+		theme: Theme = warningTheme(),
 	): readonly string[] {
-		return renderModule.renderInjectRuleRows(rules, fakeTheme(), width);
+		return renderModule.renderInjectRuleRows(rules, theme, width);
 	}
 
-	test("marker inject is green and the rest stays dim ordinary tool chrome", () => {
-		const [line] = renderInject([
-			{ name: "no-secrets", body: "never log tokens" },
+	test("single rule renders as one yellow warning line with its description", () => {
+		const rows = renderInject([
+			{
+				name: "ts-set-map",
+				body: "Prefer Record<K, V> for small static literals; use Set/Map for anything dynamic",
+			},
 		]);
-		expect(stripAnsi(line ?? "")).toBe("• inject: no-secrets");
-		expect(line ?? "").toContain(INJECT_GREEN);
-		// Only the literal marker carries the fixed green; the bullet and name stay dim.
-		const afterMarker = (line ?? "").split("inject").slice(1).join("inject");
-		expect(afterMarker).not.toContain(INJECT_GREEN);
-		expect(line ?? "").not.toContain("\x1b[48;");
-		expect(line ?? "").not.toContain("\x1b[49m");
+		expect(rows).toHaveLength(1);
+		expect(stripAnsi(rows[0] ?? "")).toBe(
+			"• Injecting rule: ts-set-map · Prefer Record<K, V> for small static literals; use Set/Map for anything dynamic",
+		);
+		expect(rows[0] ?? "").toContain("\x1b[38;2;200;160;0m");
+		expect(rows[0] ?? "").not.toContain("\x1b[48;");
+		expect(rows[0] ?? "").not.toContain("\x1b[49m");
+		expect(rows[0] ?? "").not.toContain(
+			Bun.color("#A4D734", "ansi-16m") ?? "NOPE",
+		);
 	});
 
-	test("body lines stay gray without a card background", () => {
+	test("rule without description omits the separator", () => {
+		const rows = renderInject([{ name: "no-secrets" }]);
+		expect(rows).toHaveLength(1);
+		expect(stripAnsi(rows[0] ?? "")).toBe("• Injecting rule: no-secrets");
+	});
+
+	test("multiline rule body collapses into a single line per rule", () => {
 		const rows = renderInject([
 			{ name: "wrap", body: "first line\nsecond line" },
 		]);
-		expect(rows.map((row) => stripAnsi(row))).toEqual([
-			"• inject: wrap",
-			"first line",
-			"second line",
-		]);
-		for (const row of rows) {
-			expect(row).not.toContain("\x1b[48;");
-			expect(row).not.toContain("\x1b[49m");
-		}
-		expect(rows[1] ?? "").not.toContain(INJECT_GREEN);
+		expect(rows).toHaveLength(1);
+		expect(stripAnsi(rows[0] ?? "")).toBe(
+			"• Injecting rule: wrap · first line second line",
+		);
+		expect(rows[0] ?? "").not.toContain("\x1b[48;");
 	});
 
 	test("ANSI and control characters in rule payload are stripped", () => {
@@ -1697,18 +1713,19 @@ describe("inject rule rows", () => {
 				body: "safe\x1b[48;2;255;0;0mcard\x1b[49m",
 			},
 		]);
-		expect(stripAnsi(rows[0] ?? "")).toBe("• inject: red");
+		expect(rows).toHaveLength(1);
+		expect(stripAnsi(rows[0] ?? "")).toBe("• Injecting rule: red · safecard");
 		expect(rows[0] ?? "").not.toContain("\x1b[31m");
-		expect(rows[1] ?? "").not.toContain("\x1b[48;");
-		expect(stripAnsi(rows[1] ?? "")).toBe("safecard");
+		expect(rows[0] ?? "").not.toContain("\x1b[48;");
 	});
 
-	test("overflowing inject rows fit width without padding a background", () => {
+	test("overflowing inject rows truncate to terminal width without padding a background", () => {
 		const [line] = renderInject(
-			[{ name: "x".repeat(80), body: "y".repeat(80) }],
-			20,
+			[{ name: "ts-set-map", body: "y".repeat(80) }],
+			36,
 		);
-		expect(stripAnsi(line ?? "").length).toBeLessThanOrEqual(20);
+		expect(stripAnsi(line ?? "").length).toBeLessThanOrEqual(36);
+		expect(stripAnsi(line ?? "")).toEndWith("…");
 		expect(line ?? "").not.toContain("\x1b[48;");
 	});
 });

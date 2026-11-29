@@ -27,32 +27,11 @@ import type {
 const MAX_SOURCE_TEXT = 4_096;
 /** omp's collapsed TTSR card lists this many rules (`MAX_COLLAPSED_RULES`). */
 const COLLAPSED_RULES = 4;
-/** omp's collapsed single-rule card shows this many description lines. */
-const COLLAPSED_RULE_LINES = 2;
 /** Advisor notes one card may carry and still be shown compact. */
 const MAX_ADVISOR_NOTES = 64;
 
 function boundedText(value: unknown): string {
 	return typeof value === "string" ? value.slice(0, MAX_SOURCE_TEXT) : "";
-}
-
-/** The first `count` lines of `text`, and whether more followed. */
-function leadingLines(
-	text: string,
-	count: number,
-): { lines: string[]; more: boolean } {
-	const lines: string[] = [];
-	let start = 0;
-	while (lines.length < count) {
-		const end = text.indexOf("\n", start);
-		if (end === -1) {
-			lines.push(text.slice(start));
-			return { lines, more: false };
-		}
-		lines.push(text.slice(start, end));
-		start = end + 1;
-	}
-	return { lines, more: true };
 }
 
 /** A rule's text as omp's card shows it: the description, else the content. */
@@ -62,33 +41,19 @@ function ruleText(rule: Record<string, unknown>): string {
 }
 
 /**
- * The rules of a TTSR hit as omp's collapsed card lists them: one rule with
- * up to two description lines, or up to four rules with the first line of
- * each.
+ * The rules of a TTSR hit as one compact row per rule (up to four rules),
+ * collapsing each rule's description or content onto one line.
  */
 export function injectRuleViews(
 	rules: readonly unknown[],
 ): readonly InjectRuleView[] | undefined {
 	if (!Array.isArray(rules) || rules.length === 0) return undefined;
-	if (rules.length === 1) {
-		const rule = objectRecord(rules[0]);
-		const name = sanitizeOneLine(boundedText(rule.name), 80);
-		if (!name) return undefined;
-		const { lines, more } = leadingLines(ruleText(rule), COLLAPSED_RULE_LINES);
-		const body = `${lines.join("\n")}${more ? "…" : ""}`;
-		return [body ? { name, body } : { name }];
-	}
 	const views: InjectRuleView[] = [];
 	for (const value of rules.slice(0, COLLAPSED_RULES)) {
 		const rule = objectRecord(value);
 		const name = sanitizeOneLine(boundedText(rule.name), 80);
 		if (!name) continue;
-		const { lines, more } = leadingLines(ruleText(rule), 1);
-		const first = lines[0] ?? "";
-		const body = sanitizeOneLine(
-			more ? `${first.trimEnd()}…` : first,
-			MAX_DESCRIPTION,
-		);
+		const body = sanitizeOneLine(ruleText(rule), MAX_DESCRIPTION);
 		views.push(body ? { name, body } : { name });
 	}
 	return views.length > 0 ? views : undefined;

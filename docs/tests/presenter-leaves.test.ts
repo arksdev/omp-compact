@@ -138,15 +138,23 @@ async function answer(booted: BootedPlugin): Promise<void> {
 }
 
 stockDescribe("presenter: non-tool blocks", () => {
-	test("a TTSR hit is one inject row per rule with its collapsed text", async () => {
+	test("a TTSR hit is one yellow inject line per rule with its collapsed text", async () => {
 		terminalView();
 		const booted = await boot("live");
 		const rules = [{ name: "no-unwrap", description: "first\nsecond\nthird" }];
 		booted.transcript.presentTtsr(rules);
 		expect(visibleRows(booted.transcript)).toEqual([
-			"• inject: no-unwrap",
-			"  first",
-			"  second…",
+			"• Injecting rule: no-unwrap · first second third",
+		]);
+		const warningPrefix = booted.context.ui.theme
+			.fg("warning", "X")
+			.split("X")[0];
+		const fullAnsi = booted.transcript.render(120);
+		expect(fullAnsi).toHaveLength(1);
+		expect(fullAnsi[0] ?? "").toContain(warningPrefix ?? "");
+		expect(fullAnsi[0] ?? "").not.toContain("\x1b[48;");
+		expect(visibleRows(booted.transcript, 36)).toEqual([
+			"• Injecting rule: no-unwrap · first…",
 		]);
 	});
 
