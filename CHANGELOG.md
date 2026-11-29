@@ -3,6 +3,21 @@
 Простыми словами — что менялось для человека, который работает в OMP с этим плагином.
 
 ---
+## 3.0.2 — 29 ноября 2026
+
+### Изменено
+
+- Уведомления о подмешанных правилах (`Injecting rule: <имя> · <описание>`) теперь рисуются одной жёлтой строкой на правило без фона карточки и с обрезкой по ширине терминала, как обычные строки инструментов. При отключении плагина или раскрытии по `Ctrl+O` возвращается полная карточка OMP.
+- Для живого OMP 19.3.0 добавлен терминальный role painter (`section|omp.notice.ttsr`) на время обхода presenter API в OMP ([can1357/oh-my-pi#20994](https://github.com/can1357/oh-my-pi/issues/20994)).
+
+---
+
+### Changed
+
+- Injected rule notices (`Injecting rule: <name> · <description>`) now render as one yellow line per rule without a card background, truncated to terminal width like tool rows. Disabling the plugin or expanding with `Ctrl+O` restores OMP's full card.
+- Added a terminal role painter override (`section|omp.notice.ttsr`) for live OMP 19.3.0 while `ttsr_triggered` bypasses `TranscriptPresenter` ([can1357/oh-my-pi#20994](https://github.com/can1357/oh-my-pi/issues/20994)).
+
+---
 ## 3.0.1 — 29 ноября 2026
 
 ### Изменено

@@ -1,6 +1,6 @@
 {
 	"name": "omp-compact",
-	"version": "3.0.1",
+	"version": "3.0.2",
 	"description": "Compact, evidence-preserving tool presentation for OMP",
 	"type": "module",
 	"main": ".omp-plugin/index.ts",
