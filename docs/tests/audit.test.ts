@@ -1714,19 +1714,31 @@ describe("isPathInsideRoot (shared path-inside-root predicate)", () => {
 		expect(isPathInsideRoot("/a/b", "/")).toBe(true);
 	});
 
-	test("Windows-style absolutes and non-absolutes fail closed (POSIX-only)", () => {
-		// Documented contract: both sides must start with `/`. Windows roots
-		// and relatives are outside — confinement/config degrade fail-closed.
-		expect(isPathInsideRoot("C:\\Users\\x", "C:\\Users")).toBe(false);
-		expect(isPathInsideRoot("C:/Users/x", "C:/Users")).toBe(false);
-		expect(isPathInsideRoot("\\\\server\\share\\a", "\\\\server\\share")).toBe(
+	test("Windows-style absolutes support segment containment (case-insensitive, UNC included)", () => {
+		expect(isPathInsideRoot("C:\\Users\\x", "C:\\Users")).toBe(true);
+		expect(isPathInsideRoot("c:/users/X/cfg.json", "C:\\Users")).toBe(true);
+		expect(isPathInsideRoot("C:\\Users", "C:\\Users\\")).toBe(true);
+		expect(isPathInsideRoot("C:\\Users\\..alt", "C:\\Users")).toBe(true);
+		expect(
+			isPathInsideRoot("\\\\server\\share\\a\\b", "\\\\SERVER\\Share"),
+		).toBe(true);
+		expect(isPathInsideRoot("C:\\Users2\\x", "C:\\Users")).toBe(false);
+		expect(isPathInsideRoot("D:\\Users\\x", "C:\\Users")).toBe(false);
+		expect(isPathInsideRoot("\\\\server\\other\\a", "\\\\server\\share")).toBe(
 			false,
 		);
+		expect(isPathInsideRoot("C:relative\\x", "C:\\Users")).toBe(false);
+		expect(isPathInsideRoot("C:\\Users\\x", "/Users")).toBe(false);
+		expect(isPathInsideRoot("/Users/x", "C:\\Users")).toBe(false);
+	});
+
+	test("relative, empty, and mismatched paths fail closed", () => {
 		expect(isPathInsideRoot("foo/bar", "foo")).toBe(false);
 		expect(isPathInsideRoot("/foo/bar", "foo")).toBe(false);
 		expect(isPathInsideRoot("foo", "/foo")).toBe(false);
 		expect(isPathInsideRoot("", "/")).toBe(false);
 		expect(isPathInsideRoot("/a", "")).toBe(false);
+		expect(isPathInsideRoot("", "")).toBe(false);
 	});
 });
 
