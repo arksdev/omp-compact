@@ -3,6 +3,37 @@
 Простыми словами — что менялось для человека, который работает в OMP с этим плагином.
 
 ---
+## 3.1.0 — 29 ноября 2026
+
+### Изменено
+
+- Обновлена поддерживаемая и тестируемая версия OMP до `>= 19.3.0`.
+- Сочетание по умолчанию для переключения вида перенесено с `alt+c` на `alt+x` (в OMP 19.3.0 клавиша `alt+c` занята копированием выделения в транскрипте); уже сохранённые пользовательские настройки не перезаписываются.
+- Диалог `/compact-settings` адаптирован под новые события `<prefs>` в OMP 19.3.0.
+
+### Исправлено
+
+- Восстановлены цвета темы и SGR-атрибуты в компактных строках (`TspSpan`) в OMP 19.2–19.3 (#36).
+- Поддержаны длинные `toolCallId` провайдера (вплоть до 1 МиБ, включая `thoughtSignature` от Gemini), чтобы вызовы не выпадали из сворачивания и скрытия.
+- Исправлена проверка `isPathInsideRoot` для путей Windows (буквы дисков и UNC), ранее блокировавшая `OMP_COMPACT_CONFIG`, `PI_CONFIG_DIR` и аудит перезаписи файлов на Windows (#38).
+- Раскрытие скрытых вызовов по щелчку на строке статистики теперь сохраняет Git-строки в режимах `live` и `clear` без дублирования сводки коммитов; вставка запроса в поиск `/compact-settings` синхронизирует активную вкладку и выбранный пункт; длина одной Git-строки строго держит предел.
+
+---
+
+### Changed
+
+- Updated the supported and pinned OMP version to `>= 19.3.0`.
+- Changed the default display-cycle shortcut from `alt+c` to `alt+x` (OMP 19.3.0 bound `alt+c` to `app.transcript.copySelection`); existing saved configs are left untouched.
+- Updated `/compact-settings` event handling for OMP 19.3.0 `<prefs>` change events.
+
+### Fixed
+
+- Restored theme colors and SGR attributes in compact `TspSpan` rows on OMP 19.2–19.3 (#36).
+- Accepted provider `toolCallId` values up to 1 MiB (such as long Gemini `thoughtSignature` tokens) so calls stay folded and hidden properly.
+- Fixed Windows drive-letter and UNC path containment in `isPathInsideRoot` so `OMP_COMPACT_CONFIG`, `PI_CONFIG_DIR`, and overwrite pre-image capture work on Windows (#38).
+- Clicking the stats row to reveal hidden calls now preserves Git rows in `live` and `clear` without duplicating commit summaries; pasting a search query in `/compact-settings` syncs the active section and selection; Git `oneLine` stays strictly within its character cap.
+
+---
 ## 3.0.0 — 25 ноября 2026
 
 ### Ломающие изменения

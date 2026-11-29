@@ -11,7 +11,7 @@ Thank you for considering contributing to omp-compact! This guide covers develop
 - **Bun 1.3+**
 - macOS, Linux, or Windows capable of installing the pinned OMP package
 
-The plugin needs OMP 19.2.0 or later (`engines.omp`); the repository pins the omp it tests against in `devDependencies`. TypeScript, Bun types, and Biome are pinned in `package.json`/`bun.lock`.
+The plugin needs OMP 19.3.0 or later (`engines.omp`); the repository pins the omp it tests against in `devDependencies`. TypeScript, Bun types, and Biome are pinned in `package.json`/`bun.lock`.
 
 ### Clone and Install
 

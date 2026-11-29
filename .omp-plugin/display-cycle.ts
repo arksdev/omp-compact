@@ -5,12 +5,12 @@ import type { CompactMode } from "./config";
 // =============================================================================
 
 /**
- * Default chord for the display-cycle shortcut. `alt+c` is free in the stock
- * keymap; whether it still is in a given session is the host's answer
+ * Default chord for the display-cycle shortcut. `alt+x` is free in the stock
+ * keymap (`alt+c` was claimed by `app.transcript.copySelection` in omp 19.3);
+ * whether it still is in a given session is the host's answer
  * (`getShortcutConflict`, see {@link describeShortcutConflict}).
  */
-export const DEFAULT_DISPLAY_CYCLE_KEY = "alt+c";
-
+export const DEFAULT_DISPLAY_CYCLE_KEY = "alt+x";
 /**
  * The runtime state the shortcut walks: the persisted `enabled` / `mode` pair.
  */
@@ -237,7 +237,7 @@ export function validateDisplayCycleKey(key: string): string | undefined {
 	const parts = (plusBase ? lower.slice(0, -1) : lower).split("+");
 	const base = plusBase ? "+" : (parts[parts.length - 1] ?? "");
 	const modifiers = parts.slice(0, -1);
-	if (modifiers.length === 0) return "shortcut needs a modifier, e.g. alt+c";
+	if (modifiers.length === 0) return "shortcut needs a modifier, e.g. alt+x";
 	const seen = new Set<string>();
 	for (const modifier of modifiers) {
 		if (!MODIFIER_ORDER.includes(modifier)) {

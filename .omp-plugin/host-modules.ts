@@ -74,7 +74,7 @@ export function disabledComponentsWarning(
 		// `bugs.url`; the plugin does not read package.json at runtime, so
 		// host-modules.test.ts checks both against it. omp does not enforce
 		// `engines.omp`, so an older omp loads the plugin and lands here.
-		"Update omp to 19.2.0 or later and omp-compact to its latest release, or report it at https://github.com/arksdev/omp-compact/issues",
+		"Update omp to 19.3.0 or later and omp-compact to its latest release, or report it at https://github.com/arksdev/omp-compact/issues",
 	].join("\n");
 }
 

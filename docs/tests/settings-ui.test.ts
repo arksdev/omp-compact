@@ -468,8 +468,8 @@ describe("display cycle: status line", () => {
 
 describe("display cycle: shortcut validation", () => {
 	test("the default chord is free and accepted", () => {
-		expect(DEFAULT_DISPLAY_CYCLE_KEY).toBe("alt+c");
-		expect(validateDisplayCycleKey("alt+c")).toBeUndefined();
+		expect(DEFAULT_DISPLAY_CYCLE_KEY).toBe("alt+x");
+		expect(validateDisplayCycleKey("alt+x")).toBeUndefined();
 	});
 
 	test("taken chords are the host's answer, worded for the dialog", () => {
@@ -483,16 +483,16 @@ describe("display cycle: shortcut validation", () => {
 			}),
 		).toBe("alt+p is already bound to app.model.select; pick another shortcut");
 		expect(
-			describeShortcutConflict("alt+x", {
+			describeShortcutConflict("alt+y", {
 				kind: "extension",
 				extensionPath: "/x.ts",
 			}),
-		).toBe("alt+x is already used by another extension; pick another shortcut");
-		expect(describeShortcutConflict("alt+c", undefined)).toBeUndefined();
+		).toBe("alt+y is already used by another extension; pick another shortcut");
+		expect(describeShortcutConflict("alt+x", undefined)).toBeUndefined();
 	});
 
 	test("free chords are accepted", () => {
-		for (const chord of ["alt+c", "alt+shift+d", "ctrl+shift+y", "alt+f7"]) {
+		for (const chord of ["alt+x", "alt+shift+d", "ctrl+shift+y", "alt+f7"]) {
 			expect(validateDisplayCycleKey(chord)).toBeUndefined();
 		}
 	});
@@ -500,8 +500,8 @@ describe("display cycle: shortcut validation", () => {
 	test("malformed chords are refused with a readable reason", () => {
 		expect(validateDisplayCycleKey("")).toBe("shortcut must not be empty");
 		// A bare letter would intercept that letter everywhere in the editor.
-		expect(validateDisplayCycleKey("c")).toBe(
-			"shortcut needs a modifier, e.g. alt+c",
+		expect(validateDisplayCycleKey("x")).toBe(
+			"shortcut needs a modifier, e.g. alt+x",
 		);
 		expect(validateDisplayCycleKey("meta+c")).toBe(
 			'unknown modifier "meta"; use ctrl, shift, alt or super',
@@ -545,8 +545,8 @@ describe("display cycle: shortcut registration", () => {
 			description: "cycle",
 			handler: () => {},
 		});
-		expect(used).toBe("alt+c");
-		expect(registered[0]?.chord).toBe("alt+c");
+		expect(used).toBe("alt+x");
+		expect(registered[0]?.chord).toBe("alt+x");
 	});
 });
 

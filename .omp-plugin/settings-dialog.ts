@@ -785,6 +785,7 @@ export function createSettingsDialog(
 				}
 				return;
 			case "change":
+				if (!("item" in event)) return;
 				if (event.value === null) {
 					const reset = defaultValue(event.item);
 					if (reset === undefined) return;

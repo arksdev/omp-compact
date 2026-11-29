@@ -374,22 +374,27 @@ export async function loadStockHost(): Promise<Omit<HostModules, "plugin">> {
 	const createTranscript: HostModules["createTranscript"] = (options = {}) => {
 		const transcript = new Transcript();
 		const expanded = signal(false);
-		const hideToolActivity = signal(false);
+		const toolActivity = signal("detailed");
 		const pendingShellRuns = new ViewList();
 		const presenter = new TranscriptPresenter({
 			shell: {
 				transcript,
 				host: undefined,
+				overlays: undefined,
 				size: () => ({ columns: 120, rows: 40 }),
 			},
 			viewSession: { hasBuiltInTool: () => true },
 			display: {
 				toolOutputExpanded: expanded,
-				hideToolActivity,
+				toolActivity,
 				hideThinking: signal(false),
 				proseOnlyThinking: signal(false),
 				expandThinkingBlocks: signal(false),
 				showImages: signal(false),
+				renderSvg: signal(false),
+				renderEmbeds: signal(false),
+				figureCell: signal(undefined),
+				figureRows: signal(undefined),
 				tableCharts: signal(false),
 				shellVisualization: signal(false),
 				mcpMarkdown: signal(false),
@@ -399,7 +404,7 @@ export async function loadStockHost(): Promise<Omit<HostModules, "plugin">> {
 			linkTargets: () => new Map(),
 			messages: {
 				expanded,
-				activityVisible: () => !hideToolActivity(),
+				activityVisible: () => toolActivity() !== "hidden",
 				advisorCollapsedLines: () => 0,
 				renderer: (customType: string) => options.renderer?.(customType),
 				onRenderError: () => {},
@@ -457,7 +462,8 @@ export async function loadStockHost(): Promise<Omit<HostModules, "plugin">> {
 			refresh: (ids) => presenter.refreshPresentation(ids),
 			clear: () => transcript.clear(),
 			setExpanded: (value) => expanded.set(value),
-			setToolActivityVisible: (visible) => hideToolActivity.set(!visible),
+			setToolActivityVisible: (visible) =>
+				toolActivity.set(visible ? "detailed" : "hidden"),
 			presentToolCall: (spec) =>
 				wrapPending(
 					presenter.presentToolCall({
@@ -483,7 +489,7 @@ export async function loadStockHost(): Promise<Omit<HostModules, "plugin">> {
 						presentation: () => presenter.presentationOf(block),
 						expanded: () => expanded(),
 						onToggle: () => {},
-						activityVisible: () => !hideToolActivity(),
+						activityVisible: () => toolActivity() !== "hidden",
 						children: jsx(TtsrNotice, {
 							rules,
 							expanded: () => expanded(),
@@ -508,7 +514,7 @@ export async function loadStockHost(): Promise<Omit<HostModules, "plugin">> {
 						presentation: () => presenter.presentationOf(block),
 						expanded: () => expanded(),
 						onToggle: () => {},
-						activityVisible: () => !hideToolActivity(),
+						activityVisible: () => toolActivity() !== "hidden",
 						children: jsx(TodoReminder, {
 							todos,
 							attempt,

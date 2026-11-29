@@ -65,7 +65,7 @@ describe("defaults", () => {
 		expect(DEFAULT_SETTINGS.retainGitLive).toBe(true);
 		expect(DEFAULT_SETTINGS.stats.enabled).toBe(true);
 		expect(DEFAULT_SETTINGS.compactVibeRows).toBe(true);
-		expect(DEFAULT_SETTINGS.displayCycleKey).toBe("alt+c");
+		expect(DEFAULT_SETTINGS.displayCycleKey).toBe("alt+x");
 	});
 
 	test("defaults are deeply frozen", () => {
@@ -195,7 +195,7 @@ describe("defaults", () => {
 		const normalized = normalizeSettings({ version: 1, mode: "compact" }, (m) =>
 			warnings.push(m),
 		);
-		expect(normalized.displayCycleKey).toBe("alt+c");
+		expect(normalized.displayCycleKey).toBe("alt+x");
 		expect(warnings).toEqual([]);
 	});
 
@@ -205,7 +205,7 @@ describe("defaults", () => {
 			{ version: 1, displayCycleKey: 17, compactPaths: 0 },
 			(m) => warnings.push(m),
 		);
-		expect(normalized.displayCycleKey).toBe("alt+c");
+		expect(normalized.displayCycleKey).toBe("alt+x");
 		expect(normalized.compactPaths).toBe(true);
 		// Reported alongside its peers, in field order — one diagnostic line.
 		expect(warnings).toEqual([
@@ -289,7 +289,7 @@ describe("defaults", () => {
 			"utf8",
 		);
 		const chord = readDisplayCycleKeySync({ path });
-		expect(chord).toBe("alt+c");
+		expect(chord).toBe("alt+x");
 		await rm(dir, { recursive: true, force: true });
 	});
 

@@ -383,7 +383,7 @@ describe("settings dialog", () => {
 		for (let i = 0; i < 4; i++) h.send(DOWN);
 		const frame = h.frame(120);
 		expect(frame.length).toBeLessThanOrEqual(rows);
-		expect(rowValue(frame, "Cycle shortcut")).toBe("alt+c");
+		expect(rowValue(frame, "Cycle shortcut")).toBe("alt+x");
 		expect(frame.join("\n")).toContain("Chord cycling");
 	});
 });
@@ -504,10 +504,10 @@ describe("native settings page", () => {
 
 	test("resetting the shortcut goes through the chord checks too", async () => {
 		const h = harness({
-			settings: { ...DEFAULT_SETTINGS, displayCycleKey: "alt+x" },
+			settings: { ...DEFAULT_SETTINGS, displayCycleKey: "alt+c" },
 			checkShortcut: (chord) =>
-				chord === "alt+c"
-					? "alt+c is already used by another extension"
+				chord === "alt+x"
+					? "alt+x is already used by another extension"
 					: undefined,
 		});
 		pointer(h, { type: "change", item: "displayCycleKey", value: null });
@@ -515,11 +515,11 @@ describe("native settings page", () => {
 		expect(h.saves).toHaveLength(0);
 		expect(page(h).props.editing).toEqual({
 			row: "displayCycleKey",
-			draft: "alt+c",
+			draft: "alt+x",
 			cursor: 5,
 		});
 		expect(h.frame().join("\n")).toContain(
-			"alt+c is already used by another extension",
+			"alt+x is already used by another extension",
 		);
 	});
 

@@ -36,7 +36,7 @@ describe("display cycle: canonical chord agreement with the host", () => {
 	});
 
 	test("the default chord stays accepted and canonical-stable", () => {
-		expect(canonicalKeyId(DEFAULT_DISPLAY_CYCLE_KEY)).toBe("alt+c");
+		expect(canonicalKeyId(DEFAULT_DISPLAY_CYCLE_KEY)).toBe("alt+x");
 		expect(validateDisplayCycleKey(DEFAULT_DISPLAY_CYCLE_KEY)).toBeUndefined();
 	});
 });

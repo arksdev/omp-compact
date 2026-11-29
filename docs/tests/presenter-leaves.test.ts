@@ -559,7 +559,7 @@ stockDescribe("presenter: non-tool blocks", () => {
 			originalRefresh(ids);
 		};
 		await dispatch(booted, { type: "session_switch", reason: "new" });
-		await booted.shortcuts.get("alt+c")?.(booted.context);
+		await booted.shortcuts.get("alt+x")?.(booted.context);
 		expect(refreshed).not.toContain(block.id);
 	});
 });

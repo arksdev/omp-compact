@@ -2,13 +2,13 @@
 
 Это расширенное руководство по установке, режимам, настройкам, evidence model, replay и сопровождению `omp-compact`. Краткий обзор доступен на [English](../README.md) и [Русском](../README.ru.md).
 
-`omp-compact` — presentation-плагин для OMP 19.2.0 и выше. Он показывает активность инструментов как компактный хронологический лог, а после завершения logical run оставляет только полезные для истории строки.
+`omp-compact` — presentation-плагин для OMP 19.3.0 и выше. Он показывает активность инструментов как компактный хронологический лог, а после завершения logical run оставляет только полезные для истории строки.
 
 Плагин не заменяет native tools и не меняет их выполнение. Schemas, approval, concurrency, progress, abort signals и tool results остаются под управлением stock OMP.
 
 ## Совместимость
 
-Поддерживаемый диапазон: **OMP 19.2.0 и выше**. Плагин рисует через публичный API OMP `pi.registerTranscriptPresenter` и не патчит классы OMP. OMP спрашивает presenter, только пока включена настройка `extensionRenderers.transcriptPresenters` (**Tools → Extensions → Extension Transcript Presenters**, по умолчанию выключена). Плагин эту настройку не меняет; если инструмент запустился, а OMP так и не спросил presenter, плагин один раз показывает предупреждение.
+Поддерживаемый диапазон: **OMP 19.3.0 и выше**. Плагин рисует через публичный API OMP `pi.registerTranscriptPresenter` и не патчит классы OMP. OMP спрашивает presenter, только пока включена настройка `extensionRenderers.transcriptPresenters` (**Tools → Extensions → Extension Transcript Presenters**, по умолчанию выключена). Плагин эту настройку не меняет; если инструмент запустился, а OMP так и не спросил presenter, плагин один раз показывает предупреждение.
 
 ## Установка
 
@@ -23,7 +23,7 @@ omp plugin marketplace add arksdev/omp-compact
 omp plugin install omp-compact@arksdev
 ```
 
-Требуется OMP 19.2.0 или новее. После установки и перезапуска включите настройку OMP, через которую рисует плагин; по умолчанию она выключена:
+Требуется OMP 19.3.0 или новее. После установки и перезапуска включите настройку OMP, через которую рисует плагин; по умолчанию она выключена:
 
 ```text
 /settings → Tools → Extensions → Extension Transcript Presenters
@@ -209,7 +209,7 @@ Git распознаётся консервативно из уже выполн
 
 ### Горячая клавиша переключения вида
 
-`alt+c` работает по умолчанию, включать её не нужно. Каждое нажатие делает один шаг по кругу:
+`alt+x` работает по умолчанию, включать её не нужно. Каждое нажатие делает один шаг по кругу:
 
 ```text
 compact → live → clear → off → compact
@@ -238,7 +238,7 @@ compact → live → clear → off → compact
 | `Retain Git rows` / `retainGitLive` | `true` | Показывает Git rows и aggregate commit summary в `live`. |
 | `vibe-compact` / `compactVibeRows` | `true` | Включает compact rows для пяти инструментов vibe. При `false` они рисуются stock framed card в любом режиме. |
 | `Advisor nit/concern` / `compactAdvisorNotes` | `false` | Сворачивает non-blocking заметки советника (`nit`/`concern`) в одну строку на заметку. `blocker`, неизвестные severity и нечитаемые `details` оставляют карточку OMP; развёрнутая карточка всегда полная. |
-| `Cycle shortcut` / `displayCycleKey` | `"alt+c"` | Сочетание, переключающее вид вывода по кругу. Неверное или занятое OMP сочетание отклоняется при вводе. Смена требует restart OMP. |
+| `Cycle shortcut` / `displayCycleKey` | `"alt+x"` | Сочетание, переключающее вид вывода по кругу. Неверное или занятое OMP сочетание отклоняется при вводе. Смена требует restart OMP. |
 | `Tool cards` / `tools` | `{}` | Вид каждого инструмента по имени (устройство `xd://` — по своему имени): `rows` — строки по правилам режима, `newest` — самый новый вызов сохраняет карточку OMP, пока агент работает, `open` — карточка OMP в любом режиме и после ответа. Без записи действует default: `newest` для `wait` и `todo`, иначе `rows`. `ask` и vibe записи игнорируют; неверные записи пропускаются с предупреждением. |
 | `Run statistics` / `stats.enabled` | `true` | Включает terminal stats row. |
 | `Actions` / `stats.actions` | `true` | Число distinct tool executions, включая failures и unmapped tools. |
@@ -277,7 +277,7 @@ Default path:
   "compactPaths": true,
   "compactVibeRows": true,
   "compactAdvisorNotes": false,
-  "displayCycleKey": "alt+c",
+  "displayCycleKey": "alt+x",
   "tools": {},
   "stats": {
     "enabled": true,
@@ -455,11 +455,11 @@ Renderer отвечает за строки. `AuditLifecycle` отвечает �
 - Убедитесь, что загружен `index.ts`, а рядом находятся остальные `.ts` files плагина.
 - Проверьте alternative command names `/omp-compact-settings` и `/omp-compact-settings-N`.
 - Для project discovery запускайте OMP из того же directory, где находится `.omp`.
-- Проверьте, что runtime — OMP 19.2.0 или новее.
+- Проверьте, что runtime — OMP 19.3.0 или новее.
 
 ### Предупреждение «this omp version lacks helpers the plugin uses»
 
-Плагин берёт несколько helpers OMP из корневого экспорта `@oh-my-pi/pi-coding-agent`, и новая версия OMP может перенести или убрать один из них. Если helper не нашёлся, плагин отключает только зависящую от него функцию и при старте сессии один раз перечисляет отключённые компоненты. Например, без `ansiSpans` строки приходят в OMP простым текстом без цвета, а строка статистики в стиле `rows` не получает нативного узла. Полный список — в [ARCHITECTURE.md](ARCHITECTURE.md#host-helpers-host-modulests). OMP старше 19.2.0 загружает плагин только при наличии нужных экспортов и без этих helpers показывает то же предупреждение. Обновите OMP до 19.2.0 или новее и omp-compact до последней версии или сообщите о проблеме в [GitHub Issues](https://github.com/arksdev/omp-compact/issues), указав версию OMP и текст предупреждения.
+Плагин берёт несколько helpers OMP из корневого экспорта `@oh-my-pi/pi-coding-agent`, и новая версия OMP может перенести или убрать один из них. Если helper не нашёлся, плагин отключает только зависящую от него функцию и при старте сессии один раз перечисляет отключённые компоненты. Например, без `cfgExtensionTranscriptPresenters` плагин не проверяет, включена ли настройка, а без `unwrapHashlineHeaderPath` hashline-пути не разворачиваются при аудите. Полный список — в [ARCHITECTURE.md](ARCHITECTURE.md#host-helpers-host-modulests). OMP старше 19.3.0 загружает плагин только при наличии нужных экспортов и без этих helpers показывает то же предупреждение. Обновите OMP до 19.3.0 или новее и omp-compact до последней версии или сообщите о проблеме в [GitHub Issues](https://github.com/arksdev/omp-compact/issues), указав версию OMP и текст предупреждения.
 
 ### Меню сообщает, что нужен interactive terminal
 
