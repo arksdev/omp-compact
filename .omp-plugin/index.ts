@@ -59,6 +59,7 @@ import {
 import { SessionLedger } from "./session-ledger";
 import { cycleDisplayState } from "./cycle-handler";
 import {
+	installTtsrRolePainter,
 	registerDisplayCycleShortcut,
 	registerSettingsCommand,
 } from "./host-api";
@@ -509,8 +510,14 @@ export default function ompCompact(pi: ExtensionAPI): void {
 		presenter.reset();
 	}
 
+	const syncTtsrPainter = () =>
+		installTtsrRolePainter(
+			() => (ledger.active?.mode ?? modePolicy.historical()).enabled,
+		);
+
 	listen("session_start", async (_event, context) => {
 		dispose();
+		syncTtsrPainter();
 		const generation = sessionGeneration;
 		await modePolicy.ready();
 		if (generation !== sessionGeneration) return;
@@ -535,6 +542,7 @@ export default function ompCompact(pi: ExtensionAPI): void {
 		// A fork keeps the in-memory conversation and never rebuilds it.
 		if (event.reason === "fork") return;
 		dispose();
+		syncTtsrPainter();
 		const generation = sessionGeneration;
 		await modePolicy.ready();
 		if (generation !== sessionGeneration) return;

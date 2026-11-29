@@ -72,7 +72,10 @@ export interface StockTranscript extends Renderable {
 		run: unknown,
 		options?: { deferred?: boolean; recorded?: unknown },
 	): ExecRunHandle;
-	presentTtsr(rules: readonly unknown[]): void;
+	presentTtsr(
+		rules: readonly unknown[],
+		options?: { readonly unwrapped?: boolean },
+	): void;
 	presentTodoReminder(
 		todos: readonly unknown[],
 		attempt: number,
@@ -477,7 +480,16 @@ export async function loadStockHost(): Promise<Omit<HostModules, "plugin">> {
 			},
 			presentExecRun: (run, runOptions) =>
 				presenter.presentExecRun(run, runOptions),
-			presentTtsr: (rules) => {
+			presentTtsr: (rules, ttsrOptions) => {
+				if (ttsrOptions?.unwrapped) {
+					transcript.append(() =>
+						jsx(TtsrNotice, {
+							rules,
+							expanded: () => expanded(),
+						}),
+					);
+					return;
+				}
 				const block = {
 					type: "event" as const,
 					id: `event-${nextEventId++}`,

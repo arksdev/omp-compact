@@ -157,6 +157,37 @@ stockDescribe("presenter: non-tool blocks", () => {
 			"• Injecting rule: no-unwrap · first…",
 		]);
 	});
+	test("unwrapped TtsrNotice (omp 19.3 EventController path) draws as yellow lines without card background", async () => {
+		terminalView();
+		const booted = await boot("live");
+		const rules = [
+			{
+				name: "ts-set-map",
+				description:
+					"Prefer Record<K, V> for small static literals; use Set/Map for anything dynamic",
+			},
+		];
+		booted.transcript.presentTtsr(rules, { unwrapped: true });
+		const rendered = booted.transcript.render(120);
+		expect(rendered).toHaveLength(1);
+		expect(rendered[0] ?? "").not.toContain("\x1b[7m");
+		expect(rendered[0] ?? "").not.toContain("\x1b[48;");
+		expect(visibleRows(booted.transcript, 120)).toEqual([
+			"• Injecting rule: ts-set-map · Prefer Record<K, V> for small static literals; use Set/Map for anything dynamic",
+		]);
+		expect(visibleRows(booted.transcript, 40)).toEqual([
+			"• Injecting rule: ts-set-map · Prefer R…",
+		]);
+
+		// Expanding via Ctrl+O restores omp's full card.
+		booted.transcript.setExpanded(true);
+		expect(booted.transcript.render(100).length).toBeGreaterThan(1);
+
+		// Disabled plugin falls back to omp's own card.
+		const off = await boot("live", { enabled: false });
+		off.transcript.presentTtsr(rules, { unwrapped: true });
+		expect(off.transcript.render(100)[0] ?? "").toContain("\x1b[7m");
+	});
 
 	test("a todo reminder is one row with its first open item", async () => {
 		terminalView();

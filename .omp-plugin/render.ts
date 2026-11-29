@@ -299,7 +299,7 @@ export function renderLateDiagnosticsRow(
  */
 export function renderInjectRuleRows(
 	rules: readonly InjectRuleView[],
-	theme: Theme,
+	theme: Pick<Theme, "fg">,
 	width?: number,
 ): readonly string[] {
 	if (rules.length === 0) return [];

@@ -8,6 +8,12 @@ import {
 	DEFAULT_DISPLAY_CYCLE_KEY,
 	validateDisplayCycleKey,
 } from "./display-cycle";
+import type { UiNode } from "@oh-my-pi/pi-tui";
+import type { Painter } from "@oh-my-pi/pi-tui/term/paint";
+import { termPaintHost } from "./host-modules";
+import { parseTtsrBox } from "./leaf-views";
+import { objectRecord } from "./object-record";
+import { renderInjectRuleRows } from "./render";
 
 // =============================================================================
 // Structural host types
@@ -137,4 +143,48 @@ export function registerDisplayCycleShortcut<Ctx>(
 			: DEFAULT_DISPLAY_CYCLE_KEY;
 	pi.registerShortcut(key, options);
 	return key;
+}
+
+// =============================================================================
+// Terminal role painter fallback for unwrapped TTSR notices (omp 19.3.0)
+// =============================================================================
+
+const TTSR_ROLE = "omp.notice.ttsr";
+let activeTtsrEnabled: (() => boolean) | undefined;
+let stockTtsrPainter: Painter | undefined;
+let ttsrPainterInstalled = false;
+
+/**
+ * Register a terminal role painter for `<section role="omp.notice.ttsr">` so
+ * injected rule notices render as single yellow lines without a box background
+ * even when omp mounts `TtsrNotice` directly instead of through
+ * `TranscriptPresenter`. Delegates to omp's own notice painter when disabled,
+ * expanded (`Ctrl+O`), or unrecognized.
+ */
+export function installTtsrRolePainter(isEnabled: () => boolean): void {
+	activeTtsrEnabled = isEnabled;
+	if (ttsrPainterInstalled || !termPaintHost) return;
+	const probe = {
+		kind: "section",
+		props: () => ({ role: TTSR_ROLE }),
+	} as unknown as UiNode;
+	const fallback = termPaintHost.painterFor(probe);
+	if (!fallback) return;
+	stockTtsrPainter = fallback;
+	ttsrPainterInstalled = true;
+	termPaintHost.defineRolePainter("section", TTSR_ROLE, (node, cx) => {
+		const props = node.props() as { collapsed?: boolean; term?: unknown };
+		const stock = stockTtsrPainter;
+		if (!activeTtsrEnabled?.() || props.collapsed === false || !stock) {
+			return stock ? stock(node, cx) : { rows: [] };
+		}
+		const box = objectRecord(props.term).box;
+		const rules = parseTtsrBox(box, cx.theme.symbols.icon("rewind"));
+		if (!rules) return stock(node, cx);
+		const rows = renderInjectRuleRows(rules, cx.theme, cx.width);
+		return {
+			rows:
+				cx.height === undefined ? rows : rows.slice(0, Math.max(0, cx.height)),
+		};
+	});
 }

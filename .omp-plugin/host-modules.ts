@@ -176,7 +176,9 @@ export function loadXdGrammar(
 
 const { VERSION: hostVersion } = await hostRoot;
 
-const [xdRoot, settingsRoot, hashlineRoot] = await Promise.all([
+const TERM_PAINT_SPECIFIER = "@oh-my-pi/pi-tui/term/paint";
+
+const [xdRoot, settingsRoot, hashlineRoot, termPaintRoot] = await Promise.all([
 	loadXdGrammar(hostVersion, () => hostRoot),
 	rootFeature("the transcript-presenters setting hint", [
 		"cfgExtensionTranscriptPresenters",
@@ -184,6 +186,12 @@ const [xdRoot, settingsRoot, hashlineRoot] = await Promise.all([
 	rootFeature("hashline header paths in the write audit", [
 		"unwrapHashlineHeaderPath",
 	]),
+	loadHostModule(
+		"compact rule-injection rows",
+		TERM_PAINT_SPECIFIER,
+		() => import("@oh-my-pi/pi-tui/term/paint"),
+		["defineRolePainter", "painterFor"],
+	),
 ]);
 /**
  * omp's `xd://` grammar, or `undefined`: a device write then reads as a
@@ -207,3 +215,9 @@ export const cfgExtensionTranscriptPresenters:
 export const unwrapHashlineHeaderPath:
 	| typeof HostRoot.unwrapHashlineHeaderPath
 	| undefined = hashlineRoot?.unwrapHashlineHeaderPath;
+
+/**
+ * Terminal role painter registry from `@oh-my-pi/pi-tui/term/paint`, or
+ * `undefined` when missing: injected rule notices then keep omp's card.
+ */
+export const termPaintHost = termPaintRoot;

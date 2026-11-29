@@ -10,6 +10,7 @@ import {
 	stripRejectedControls,
 } from "../../.omp-plugin/display-control";
 import type { DisplayPathOptions } from "../../.omp-plugin/display-path";
+import { parseTtsrBox } from "../../.omp-plugin/leaf-views";
 import type {
 	GitMessageDetails,
 	LegacyMutationMessageDetails,
@@ -1727,6 +1728,42 @@ describe("inject rule rows", () => {
 		expect(stripAnsi(line ?? "").length).toBeLessThanOrEqual(36);
 		expect(stripAnsi(line ?? "")).toEndWith("…");
 		expect(line ?? "").not.toContain("\x1b[48;");
+	});
+
+	test("parseTtsrBox extracts single and multi-rule notices from omp box chrome", () => {
+		expect(
+			parseTtsrBox(
+				{
+					header: "Injecting rule: \x1b[1mts-set-map\x1b[22m  ↶",
+					body: [
+						"\x1b[3mPrefer Record<K, V>\nuse Set/Map…\x1b[23m",
+						"\x1b[3m (Ctrl+O to expand)\x1b[23m",
+					],
+				},
+				"↶",
+			),
+		).toEqual([
+			{
+				name: "ts-set-map",
+				body: "Prefer Record<K, V> use Set/Map…",
+			},
+		]);
+
+		expect(
+			parseTtsrBox(
+				{
+					header: "Injecting 2 rules:  ↶",
+					body: [
+						"\x1b[1mrule-a\x1b[22m: \x1b[3mfirst desc\x1b[23m",
+						"\x1b[1mrule-b\x1b[22m",
+						"\x1b[3m… +1 more (Ctrl+O to expand)\x1b[23m",
+					],
+				},
+				"↶",
+			),
+		).toEqual([{ name: "rule-a", body: "first desc" }, { name: "rule-b" }]);
+
+		expect(parseTtsrBox({ header: "Something else" }, "↶")).toBeUndefined();
 	});
 });
 

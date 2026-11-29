@@ -59,6 +59,58 @@ export function injectRuleViews(
 	return views.length > 0 ? views : undefined;
 }
 
+const TTSR_SINGLE_HEADER = "Injecting rule:";
+const TTSR_MULTI_HEADER = /^Injecting \d+ rules:$/;
+const BOLD_OPEN = "\x1b[1m";
+const BOLD_CLOSE = "\x1b[22m";
+
+/**
+ * Reconstruct injected-rule views from omp's terminal `NoticeBox` (`term.box`
+ * on `<section role="omp.notice.ttsr">`) when omp mounted `TtsrNotice`
+ * directly without wrapping it in `PresentedBlock`.
+ */
+export function parseTtsrBox(
+	box: unknown,
+	rewindSymbol?: string,
+): readonly InjectRuleView[] | undefined {
+	const record = objectRecord(box);
+	if (typeof record.header !== "string") return undefined;
+	let header = Bun.stripANSI(record.header).trimEnd();
+	if (rewindSymbol && header.endsWith(rewindSymbol)) {
+		header = header.slice(0, -rewindSymbol.length).trimEnd();
+	}
+	if (header.startsWith(TTSR_SINGLE_HEADER)) {
+		const name = sanitizeOneLine(header.slice(TTSR_SINGLE_HEADER.length), 80);
+		if (!name) return undefined;
+		const rawBody = Array.isArray(record.body) ? record.body[0] : undefined;
+		const body =
+			typeof rawBody === "string"
+				? sanitizeOneLine(Bun.stripANSI(rawBody), MAX_DESCRIPTION)
+				: "";
+		return [body ? { name, body } : { name }];
+	}
+	if (!TTSR_MULTI_HEADER.test(header) || !Array.isArray(record.body))
+		return undefined;
+	const views: InjectRuleView[] = [];
+	for (const entry of record.body) {
+		if (typeof entry !== "string" || !entry.startsWith(BOLD_OPEN)) continue;
+		const boldEnd = entry.indexOf(BOLD_CLOSE, BOLD_OPEN.length);
+		if (boldEnd === -1) continue;
+		const name = sanitizeOneLine(
+			Bun.stripANSI(entry.slice(BOLD_OPEN.length, boldEnd)),
+			80,
+		);
+		if (!name) continue;
+		const rest = entry.slice(boldEnd + BOLD_CLOSE.length);
+		const body = rest.startsWith(": ")
+			? sanitizeOneLine(Bun.stripANSI(rest.slice(2)), MAX_DESCRIPTION)
+			: "";
+		views.push(body ? { name, body } : { name });
+		if (views.length >= COLLAPSED_RULES) break;
+	}
+	return views.length > 0 ? views : undefined;
+}
+
 function positiveCount(value: unknown): number | undefined {
 	return typeof value === "number" && Number.isSafeInteger(value) && value >= 1
 		? value
