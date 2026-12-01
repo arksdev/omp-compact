@@ -3,6 +3,7 @@ import {
 	type CompactSettings,
 	type CompactSettingsStore,
 	DEFAULT_SETTINGS,
+	pluginActive,
 	type ToolDisplay,
 } from "./config";
 
@@ -14,6 +15,8 @@ export interface RunModeSnapshot {
 	compactVibeRows: boolean;
 	/** Per-tool display choices (settings are frozen, so shared, not copied). */
 	tools: Readonly<Record<string, ToolDisplay>>;
+	/** The newest call keeps its full card while the run works. */
+	openRunningCall: boolean;
 }
 
 export const DEFAULT_RUN_MODE: Readonly<RunModeSnapshot> = Object.freeze({
@@ -22,17 +25,24 @@ export const DEFAULT_RUN_MODE: Readonly<RunModeSnapshot> = Object.freeze({
 	retainGitLive: DEFAULT_SETTINGS.retainGitLive,
 	compactVibeRows: DEFAULT_SETTINGS.compactVibeRows,
 	tools: DEFAULT_SETTINGS.tools,
+	openRunningCall: DEFAULT_SETTINGS.openRunningCall,
 });
 
+/**
+ * The run's snapshot of `settings`. `ternView`: omp draws Tern's native
+ * view, where `disableInTern` switches the plugin off.
+ */
 export function runModeFromSettings(
 	settings: CompactSettings,
+	ternView = false,
 ): RunModeSnapshot {
 	return {
 		mode: settings.mode,
-		enabled: settings.enabled,
+		enabled: pluginActive(settings, ternView),
 		retainGitLive: settings.retainGitLive,
 		compactVibeRows: settings.compactVibeRows,
 		tools: settings.tools,
+		openRunningCall: settings.openRunningCall,
 	};
 }
 
@@ -54,9 +64,12 @@ export class ModePolicy {
 	#generation = 0;
 	#resolved: Promise<CompactSettings> | undefined;
 	#current: CompactSettings | undefined;
+	/** omp draws Tern's native view (`runModeFromSettings`). */
+	readonly #ternView: boolean;
 
-	constructor(store: CompactSettingsStore) {
+	constructor(store: CompactSettingsStore, ternView = false) {
 		this.#store = store;
+		this.#ternView = ternView;
 		this.#unsubscribe = store.subscribe((settings) => {
 			this.#current = settings;
 		});
@@ -104,7 +117,10 @@ export class ModePolicy {
 	 * are never modified.
 	 */
 	historical(): RunModeSnapshot {
-		return runModeFromSettings(this.#current ?? DEFAULT_SETTINGS);
+		return runModeFromSettings(
+			this.#current ?? DEFAULT_SETTINGS,
+			this.#ternView,
+		);
 	}
 
 	#resolve(): Promise<CompactSettings> {
@@ -131,7 +147,10 @@ export class ModePolicy {
 	 */
 	prepareRun(): RunModeSnapshot {
 		this.#resubscribe();
-		return runModeFromSettings(this.#current ?? DEFAULT_SETTINGS);
+		return runModeFromSettings(
+			this.#current ?? DEFAULT_SETTINGS,
+			this.#ternView,
+		);
 	}
 
 	/**

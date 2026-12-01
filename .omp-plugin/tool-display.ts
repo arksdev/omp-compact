@@ -83,9 +83,10 @@ export function toolDisplayOptions(
 
 /**
  * The route a call is decided on. `open` uses the native-live route, which
- * draws omp's card in every mode and phase. `newest` uses the live-card route
- * only for the newest working call; every other call takes the tool's row
- * route, so an older call draws exactly as `rows` would draw it (an unknown
+ * draws omp's card in every mode and phase. A call the caller keeps live (the
+ * newest working call of a `newest` tool, or the running call under
+ * `openRunningCall`) uses the live-card route; every other call takes the
+ * tool's row route, so it draws exactly as `rows` would draw it (an unknown
  * tool keeps omp's own row).
  */
 export function displayRoute(
@@ -94,6 +95,6 @@ export function displayRoute(
 	liveCard: boolean,
 ): ToolRoute | undefined {
 	if (display === "open") return "native-live";
-	if (display === "newest" && liveCard) return "live-card";
+	if (liveCard) return "live-card";
 	return base === "live-card" || base === "native-live" ? "compact" : base;
 }

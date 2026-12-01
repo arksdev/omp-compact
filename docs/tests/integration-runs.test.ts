@@ -577,6 +577,74 @@ stockDescribe("a logical run", () => {
 				expect(rows(booted)).toBe("");
 			}));
 
+		test("openRunningCall keeps the newest call's card until the next call starts", async () => {
+			const booted = await boot("live", {
+				settings: { openRunningCall: true },
+			});
+			await beginRun(booted);
+			await runTool(
+				booted,
+				"b1",
+				"bash",
+				{ command: "echo first" },
+				textResult("first-output"),
+			);
+			expect(rows(booted)).toContain("first-output");
+			await runTool(
+				booted,
+				"g1",
+				"grep",
+				{ pattern: "beta" },
+				textResult("b.ts:1:beta-hit"),
+			);
+			const text = rows(booted);
+			expect(text).not.toContain("first-output");
+			expect(text).toContain("echo first");
+			expect(text).toContain("beta-hit");
+			await endRun(booted);
+			expect(rows(booted)).toBe("");
+		});
+
+		test("openRunningCall leaves clear quiet and open tools open", async () => {
+			const cleared = await boot("clear", {
+				settings: { openRunningCall: true },
+			});
+			await beginRun(cleared);
+			await runTool(cleared, "b1", "bash", { command: "echo hi" });
+			expect(rows(cleared)).toBe("");
+
+			const open = await boot("live", {
+				settings: { openRunningCall: true, tools: { bash: "open" } },
+			});
+			await beginRun(open);
+			await runTool(
+				open,
+				"b1",
+				"bash",
+				{ command: "echo hi" },
+				textResult("hi-output"),
+			);
+			await runTool(open, "g1", "grep", { pattern: "x" });
+			expect(rows(open)).toContain("hi-output");
+		});
+
+		test("disableInTern leaves Tern to omp's own cards and keeps the terminal compact", async () => {
+			await inTern(async () => {
+				const booted = await boot("clear", {
+					settings: { disableInTern: true },
+				});
+				await beginRun(booted);
+				await runTool(booted, "g1", "grep", { pattern: "needle" });
+				expect(rows(booted)).toContain("needle");
+			});
+			const terminal = await boot("clear", {
+				settings: { disableInTern: true },
+			});
+			await beginRun(terminal);
+			await runTool(terminal, "g1", "grep", { pattern: "needle" });
+			expect(rows(terminal)).toBe("");
+		});
+
 		test("a device choice applies to writes to that device only", async () => {
 			if (!parseXdUrl) return;
 			const booted = await withTools("live", { github: "open" });

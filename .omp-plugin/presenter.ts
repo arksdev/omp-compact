@@ -156,6 +156,22 @@ function isNewestOfTool(call: CallRecord): boolean {
 }
 
 /**
+ * The run's newest call under `openRunningCall`: it keeps omp's card while
+ * the run works, if its tool draws as rows. The vibe tools draw their own
+ * live rows.
+ */
+function opensRunningCard(call: CallRecord, display: ToolDisplay): boolean {
+	const run = call.run;
+	return (
+		run.mode.openRunningCall &&
+		run.phase === "working" &&
+		display === "rows" &&
+		!isVibeToolName(call.toolName) &&
+		indexInRun(call) >= run.calls.length - 1
+	);
+}
+
+/**
  * The display the call's run applies to it: the user's choice, else the
  * default. A call whose arguments still stream has no device yet and counts
  * as its transport tool until `tool_execution_start` names the device.
@@ -217,15 +233,31 @@ export class TranscriptPresenterState {
 	}
 
 	/**
-	 * The older call whose live card a new call of the same tool replaces.
-	 * Only in Tern's native view: in a row-rendered terminal the older card has
-	 * usually scrolled into history, and folding it there makes omp erase and
-	 * replay the whole scrollback, so it folds with the rest when the run ends.
+	 * The older calls whose live cards a new call replaces: the previous call
+	 * of the run under `openRunningCall`, and in Tern's native view the
+	 * previous call of the same `newest` tool. In a row-rendered terminal an
+	 * older `newest` card has usually scrolled into history, and folding it
+	 * there makes omp erase and replay the whole scrollback, so it folds with
+	 * the rest when the run ends; the previous call of the run is the card
+	 * right above the new one.
 	 */
-	replacedLiveCard(call: CallRecord): string | undefined {
-		if (!this.#deps.nativeView()) return undefined;
-		if (displayOf(call, call.toolName) !== "newest") return undefined;
-		return previousOfTool(call)?.id;
+	replacedLiveCards(call: CallRecord): string[] {
+		const ids: string[] = [];
+		const previous = call.run.calls[indexInRun(call) - 1];
+		if (
+			previous &&
+			call.run.mode.openRunningCall &&
+			displayOf(previous, previous.toolName) === "rows"
+		)
+			ids.push(previous.id);
+		if (
+			this.#deps.nativeView() &&
+			displayOf(call, call.toolName) === "newest"
+		) {
+			const older = previousOfTool(call);
+			if (older && !ids.includes(older.id)) ids.push(older.id);
+		}
+		return ids;
 	}
 
 	/** Ids of the advisor blocks omp asked about. */
@@ -464,18 +496,15 @@ export class TranscriptPresenterState {
 				? this.#deps.ledger.projection(run)
 				: undefined;
 		const display = displayOf(call, toolName);
-		// Outside Tern's native view every card stays open until the run ends
-		// (see `replacedLiveCard`).
+		// Outside Tern's native view every `newest` card stays open until the
+		// run ends (see `replacedLiveCards`).
 		const newestOfTool =
 			display === "newest" &&
 			run.phase === "working" &&
 			(!this.#deps.nativeView() || isNewestOfTool(call));
+		const liveCard = newestOfTool || opensRunningCard(call, display);
 		return decideToolRender({
-			route: displayRoute(
-				resolveToolRule(toolName)?.route,
-				display,
-				newestOfTool,
-			),
+			route: displayRoute(resolveToolRule(toolName)?.route, display, liveCard),
 			mode: run.mode.mode,
 			retainGitLive: run.mode.retainGitLive,
 			compactSuppressedBySettings:
@@ -485,7 +514,7 @@ export class TranscriptPresenterState {
 			hasGit: call.git !== undefined,
 			hashesLength: projection?.hashes.length ?? 0,
 			isAnchor: projection?.anchor === call,
-			newestOfTool,
+			newestOfTool: liveCard,
 		});
 	}
 
