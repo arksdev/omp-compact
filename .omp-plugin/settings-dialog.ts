@@ -78,12 +78,16 @@ const MODES: readonly CompactMode[] = ["compact", "live", "clear"];
 
 /** One help line per setting, shown under the list for the selected row. */
 const ROW_HELP = {
+	disableInTern:
+		"Leaves Tern panes to Tern's own folding; a plain terminal keeps the plugin",
 	enabled: "Toggles the compact runtime",
 	mode: "compact / live / clear runtime mode",
 	compactPaths: "Renders paths relative to the session cwd",
 	retainGitLive: "Keeps Git commit rows after the terminal answer",
 	compactVibeRows: "Compact rows for vibe tools",
 	compactAdvisorNotes: "Compact nit/concern advisor notes; blockers stay full",
+	openRunningCall:
+		"The newest call keeps its full card while the agent works; it folds when the next call starts",
 	displayCycleKey:
 		"Chord cycling compact / live / clear / off; a new chord takes effect after restarting OMP",
 	"stats.enabled": "Shows one usage row per completed run",
@@ -110,13 +114,15 @@ type DisplayToggle =
 	| "compactPaths"
 	| "retainGitLive"
 	| "compactVibeRows"
-	| "compactAdvisorNotes";
+	| "compactAdvisorNotes"
+	| "openRunningCall";
 
 const DISPLAY_TOGGLES: readonly { id: DisplayToggle; label: string }[] = [
 	{ id: "compactPaths", label: "Compact paths" },
 	{ id: "retainGitLive", label: "Retain Git rows" },
 	{ id: "compactVibeRows", label: "vibe-compact" },
 	{ id: "compactAdvisorNotes", label: "Advisor nit/concern" },
+	{ id: "openRunningCall", label: "Open running call" },
 ];
 
 type StatsChild = Exclude<keyof CompactStatsSettings, "enabled" | "style">;
@@ -299,6 +305,13 @@ function buildRows(
 			ROW_HELP.mode,
 			shown.mode !== DEFAULT_SETTINGS.mode,
 		),
+		booleanRow(
+			"general",
+			"disableInTern",
+			"Disable in Tern",
+			shown.disableInTern,
+			DEFAULT_SETTINGS.disableInTern,
+		),
 		...DISPLAY_TOGGLES.map(({ id, label }) =>
 			booleanRow("display", id, label, shown[id], DEFAULT_SETTINGS[id]),
 		),
@@ -474,6 +487,8 @@ export function createSettingsDialog(
 		switch (id) {
 			case "enabled":
 				return (current) => ({ ...current, enabled: on });
+			case "disableInTern":
+				return (current) => ({ ...current, disableInTern: on });
 			case "mode": {
 				const mode = MODES.find((candidate) => candidate === value);
 				return mode ? (current) => ({ ...current, mode }) : undefined;

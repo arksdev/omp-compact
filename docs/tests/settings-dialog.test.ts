@@ -380,7 +380,7 @@ describe("settings dialog", () => {
 		const rows = 14;
 		const h = harness({ rows });
 		h.send(TAB); // Display
-		for (let i = 0; i < 4; i++) h.send(DOWN);
+		for (let i = 0; i < 5; i++) h.send(DOWN);
 		const frame = h.frame(120);
 		expect(frame.length).toBeLessThanOrEqual(rows);
 		expect(rowValue(frame, "Cycle shortcut")).toBe("alt+x");
@@ -436,6 +436,7 @@ describe("native settings page", () => {
 		expect(rowsOf(props).map((row) => [row.id, row.control.k])).toEqual([
 			["enabled", "switch"],
 			["mode", "choice"],
+			["disableInTern", "switch"],
 		]);
 	});
 

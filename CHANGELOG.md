@@ -3,6 +3,21 @@
 Простыми словами — что менялось для человека, который работает в OMP с этим плагином.
 
 ---
+## Не выпущено / Unreleased
+
+### Добавлено
+
+- Новая настройка `Open running call`: самый новый вызов показывает полную карточку OMP, пока агент работает, и сворачивается в строку, когда начинается следующий. По умолчанию выключена.
+- Новая настройка `Disable in Tern`: в Tern плагин ничего не рисует, и вызовы сворачивает сам Tern, а в обычном терминале плагин работает как прежде. По умолчанию выключена.
+
+---
+
+### Added
+
+- New `Open running call` setting: the newest call shows OMP's full card while the agent works and folds to its row when the next call starts. Off by default.
+- New `Disable in Tern` setting: in Tern the plugin draws nothing and Tern folds the calls itself, while a plain terminal keeps the plugin as before. Off by default.
+
+---
 ## 3.0.2 — 29 ноября 2026
 
 ### Изменено

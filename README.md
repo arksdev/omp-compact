@@ -176,6 +176,28 @@ JSON:
 { "compactAdvisorNotes": true }
 ```
 
+### Running call — `Open running call`
+
+When enabled, the newest call keeps OMP's full card while the agent works, so a running command and its output stay readable. When the next call starts, the card folds to its row; the last call folds when the run ends. It applies to tools drawn as `rows` in `compact` and `live`; `clear` stays quiet, and `newest` and `open` tools keep their own choice. It is off by default.
+
+In a plain terminal the folded card is the one right above the new call. If its output was taller than the screen, OMP redraws the scrollback once.
+
+JSON:
+
+```json
+{ "openRunningCall": true }
+```
+
+### Tern — `Disable in Tern`
+
+When enabled, the plugin draws nothing in Tern's native view, so Tern's own folding of tool calls and thinking takes over there, while a plain terminal keeps the plugin. It is off by default and, like `Global compact`, applies from the next run. In Tern, the cycle shortcut still changes the saved mode, which shows only in a plain terminal.
+
+JSON:
+
+```json
+{ "disableInTern": true }
+```
+
 ### Per-tool cards — `Tool cards`
 
 The `Tool cards` section lists every tool OMP has loaded, extension tools, MCP tools and `xd://` devices included, and lets you pick how each one is drawn:

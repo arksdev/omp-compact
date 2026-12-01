@@ -51,7 +51,10 @@ function fakeStore(initial?: CompactSettings): CompactSettingsStore & {
 
 function settings(
 	overrides: Partial<
-		Pick<CompactSettings, "enabled" | "mode" | "retainGitLive" | "tools">
+		Pick<
+			CompactSettings,
+			"enabled" | "mode" | "retainGitLive" | "tools" | "disableInTern"
+		>
 	>,
 ): CompactSettings {
 	return { ...DEFAULT_SETTINGS, ...overrides };
@@ -253,6 +256,14 @@ describe("runModeFromSettings", () => {
 			retainGitLive: false,
 			compactVibeRows: true,
 			tools: { bash: "open" },
+			openRunningCall: false,
 		});
+	});
+
+	test("disableInTern switches the plugin off only in Tern's native view", () => {
+		const tern = settings({ disableInTern: true });
+		expect(runModeFromSettings(tern, true).enabled).toBe(false);
+		expect(runModeFromSettings(tern, false).enabled).toBe(true);
+		expect(runModeFromSettings(settings({}), true).enabled).toBe(true);
 	});
 });

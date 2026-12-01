@@ -79,6 +79,18 @@ export interface CompactSettings {
 	 */
 	compactAdvisorNotes: boolean;
 	/**
+	 * Leaves Tern's native view to Tern's own folding: the plugin draws
+	 * nothing there, as if `enabled` were off, and stays on in a plain
+	 * terminal (see `pluginActive`).
+	 */
+	disableInTern: boolean;
+	/**
+	 * The newest call of a working run keeps omp's full card, so a running
+	 * command and its output stay readable; it folds to its row when the next
+	 * call starts. Applies to tools whose display is `rows`.
+	 */
+	openRunningCall: boolean;
+	/**
 	 * Chord that cycles the display state (compact -> live -> clear -> off).
 	 * Plain text in the JSON; validated by `display-cycle.ts`. A change only
 	 * takes effect after restarting OMP: the host has no way to unregister a
@@ -100,6 +112,8 @@ export interface CompactSettingsPatch {
 	compactPaths?: boolean;
 	compactVibeRows?: boolean;
 	compactAdvisorNotes?: boolean;
+	disableInTern?: boolean;
+	openRunningCall?: boolean;
 	displayCycleKey?: string;
 	stats?: Partial<CompactStatsSettings>;
 	tools?: Readonly<Record<string, ToolDisplay>>;
@@ -172,6 +186,8 @@ export const DEFAULT_SETTINGS: CompactSettings = Object.freeze({
 	// Opt-in: the stock card is the safe default; an upgrade must never
 	// silently condense transcript content the user has not asked to hide.
 	compactAdvisorNotes: false,
+	disableInTern: false,
+	openRunningCall: false,
 	displayCycleKey: DEFAULT_DISPLAY_CYCLE_KEY,
 	stats: DEFAULT_STATS,
 	tools: Object.freeze({}),
@@ -198,11 +214,24 @@ function cloneAndFreeze(settings: CompactSettings): CompactSettings {
 		compactPaths: settings.compactPaths,
 		compactVibeRows: settings.compactVibeRows,
 		compactAdvisorNotes: settings.compactAdvisorNotes,
+		disableInTern: settings.disableInTern,
+		openRunningCall: settings.openRunningCall,
 		displayCycleKey: settings.displayCycleKey,
 		stats: Object.freeze({ ...settings.stats }),
 		tools: Object.freeze({ ...settings.tools }),
 	};
 	return Object.freeze(clone);
+}
+
+/**
+ * Whether the plugin draws anything: on, unless switched off globally or,
+ * in Tern's native view, by `disableInTern`.
+ */
+export function pluginActive(
+	settings: Pick<CompactSettings, "enabled" | "disableInTern">,
+	ternView: boolean,
+): boolean {
+	return settings.enabled && !(ternView && settings.disableInTern);
 }
 
 export interface ResolveConfigPathOptions {
@@ -521,6 +550,16 @@ function normalizeWithDiagnostics(
 			raw.compactAdvisorNotes,
 			DEFAULT_SETTINGS.compactAdvisorNotes,
 		),
+		disableInTern: field(
+			"disableInTern",
+			raw.disableInTern,
+			DEFAULT_SETTINGS.disableInTern,
+		),
+		openRunningCall: field(
+			"openRunningCall",
+			raw.openRunningCall,
+			DEFAULT_SETTINGS.openRunningCall,
+		),
 		displayCycleKey: chord(raw.displayCycleKey),
 		stats: { ...DEFAULT_SETTINGS.stats },
 		tools: DEFAULT_SETTINGS.tools,
@@ -614,6 +653,8 @@ const TOP_LEVEL_FIELDS = [
 	"compactPaths",
 	"compactVibeRows",
 	"compactAdvisorNotes",
+	"disableInTern",
+	"openRunningCall",
 	"displayCycleKey",
 ] as const;
 
