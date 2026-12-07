@@ -16,7 +16,11 @@ import {
 } from "./audit";
 import { completeEditMutations } from "./audit-diff";
 import { AuditLifecycle } from "./audit-lifecycle";
-import { createSettingsStore, readDisplayCycleKeySync } from "./config";
+import {
+	createSettingsStore,
+	pluginActive,
+	readDisplayCycleKeySync,
+} from "./config";
 import {
 	describeShortcutConflict,
 	type ShortcutConflictLike,
@@ -315,7 +319,7 @@ export default function ompCompact(pi: ExtensionAPI): void {
 
 	// One settings snapshot per logical run, captured at agent_start; settings
 	// changes (incl. global disable) apply at the next run boundary.
-	const modePolicy = new ModePolicy(settingsStore);
+	const modePolicy = new ModePolicy(settingsStore, ternNativeView(Bun.env));
 
 	const ledger = new SessionLedger({
 		restoredMode: () => modePolicy.historical(),
@@ -339,7 +343,10 @@ export default function ompCompact(pi: ExtensionAPI): void {
 	/** Advisor notes show compact only while the plugin is on (live settings). */
 	function compactAdvisorNotes(): boolean {
 		const settings = settingsStore.snapshot();
-		return settings.enabled && settings.compactAdvisorNotes;
+		return (
+			pluginActive(settings, ternNativeView(Bun.env)) &&
+			settings.compactAdvisorNotes
+		);
 	}
 
 	const presenter = new TranscriptPresenterState({
@@ -583,9 +590,10 @@ export default function ompCompact(pi: ExtensionAPI): void {
 		const hadPrior = ledger.call(event.toolCallId, event.args) !== undefined;
 		const call = ledger.startCall(event.toolCallId, event.toolName, event.args);
 		if (!call?.run.mode.enabled) return;
-		const replaced = presenter.replacedLiveCard(call);
-		if (replaced) refresh([replaced]);
-		if (hadPrior && replaced !== event.toolCallId) refresh([event.toolCallId]);
+		const replaced = presenter.replacedLiveCards(call);
+		refresh(replaced);
+		if (hadPrior && !replaced.includes(event.toolCallId))
+			refresh([event.toolCallId]);
 		// Audit routing follows the presentation registry: every unregistered
 		// tool, non-mutating tool, or `xd://` device dispatch riding the write
 		// transport resolves to "none" (no evidence).
